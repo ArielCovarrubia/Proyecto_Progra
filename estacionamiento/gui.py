@@ -1,4 +1,4 @@
-
+﻿
 import tkinter as tk
 from tkinter import ttk, messagebox
 from datetime import datetime
@@ -37,6 +37,8 @@ class AplicacionEstacionamiento:
         self.crear_pestana_ingresos_salidas()
         self.crear_pestana_suscripciones()
         self.crear_pestana_informes()
+        self.crear_pestana_historial()
+        self.crear_pestana_historial_pagos()
 
     def crear_pestana(self, nombre):
         marco = ttk.Frame(self.pestanas, padding=20)
@@ -96,6 +98,30 @@ class AplicacionEstacionamiento:
             font=("Arial", 14, "bold")
         ).pack(pady=10)
 
+        # Buscador de vehículos por patente
+        buscador = ttk.Frame(marco)
+        buscador.pack(pady=5)
+
+        ttk.Label(
+            buscador,
+            text="Buscar por patente:"
+        ).pack(side="left", padx=5)
+
+        self.entrada_busqueda = ttk.Entry(buscador, width=20)
+        self.entrada_busqueda.pack(side="left", padx=5)
+
+        ttk.Button(
+            buscador,
+            text="Buscar",
+            command=self.buscar_vehiculo
+        ).pack(side="left", padx=5)
+
+        ttk.Button(
+            buscador,
+            text="Mostrar todos",
+            command=self.actualizar_tabla_vehiculos
+        ).pack(side="left", padx=5)
+
         columnas = ("patente", "responsable", "contacto")
 
         self.tabla_vehiculos = ttk.Treeview(
@@ -116,8 +142,7 @@ class AplicacionEstacionamiento:
         self.tabla_vehiculos.pack(fill="both", expand=True)
 
         self.actualizar_tabla_vehiculos()
-        self.actualizar_vehiculos_combo()
-        self.actualizar_suscripciones()
+
 
     def registrar_vehiculo(self):
         patente = self.entrada_patente.get().strip().upper()
@@ -147,6 +172,8 @@ class AplicacionEstacionamiento:
             self.entrada_responsable.delete(0, tk.END)
             self.entrada_contacto.delete(0, tk.END)
             self.actualizar_tabla_vehiculos()
+            self.actualizar_vehiculos_combo()
+            self.actualizar_suscripciones()
 
         except Exception as error:
             messagebox.showerror(
@@ -355,6 +382,400 @@ class AplicacionEstacionamiento:
                 "Error al contratar",
                 str(error)
             )
+    def crear_pestana_historial(self):
+        marco = ttk.Frame(self.pestanas, padding=20)
+        self.pestanas.add(marco, text="Historial")
+
+        ttk.Label(
+            marco,
+            text="Historial de estadías",
+            font=("Arial", 16, "bold")
+        ).pack(pady=10)
+
+        filtros = ttk.Frame(marco)
+        filtros.pack(pady=10)
+
+        ttk.Label(
+            filtros,
+            text="Patente:"
+        ).grid(row=0, column=0, padx=5, pady=5)
+
+        self.filtro_patente_historial = ttk.Entry(
+            filtros,
+            width=15
+        )
+        self.filtro_patente_historial.grid(
+            row=0, column=1, padx=5, pady=5
+        )
+
+        ttk.Label(
+            filtros,
+            text="Desde (DD-MM-AAAA):"
+        ).grid(row=0, column=2, padx=5, pady=5)
+
+        self.filtro_desde_historial = ttk.Entry(
+            filtros,
+            width=15
+        )
+        self.filtro_desde_historial.grid(
+            row=0, column=3, padx=5, pady=5
+        )
+
+        ttk.Label(
+            filtros,
+            text="Hasta (DD-MM-AAAA):"
+        ).grid(row=1, column=0, padx=5, pady=5)
+
+        self.filtro_hasta_historial = ttk.Entry(
+            filtros,
+            width=15
+        )
+        self.filtro_hasta_historial.grid(
+            row=1, column=1, padx=5, pady=5
+        )
+
+        ttk.Label(
+            filtros,
+            text="Modalidad:"
+        ).grid(row=1, column=2, padx=5, pady=5)
+
+        self.filtro_modalidad_historial = ttk.Combobox(
+            filtros,
+            values=("Todas", "Por minuto", "Diaria", "Mensual"),
+            width=15,
+            state="readonly"
+        )
+        self.filtro_modalidad_historial.grid(
+            row=1, column=3, padx=5, pady=5
+        )
+        self.filtro_modalidad_historial.current(0)
+
+        botones = ttk.Frame(marco)
+        botones.pack(pady=10)
+
+        ttk.Button(
+            botones,
+            text="Buscar estadías",
+            command=self.buscar_historial_estadias
+        ).pack(side="left", padx=5)
+
+        ttk.Button(
+            botones,
+            text="Limpiar filtros",
+            command=self.limpiar_filtros_historial
+        ).pack(side="left", padx=5)
+
+        columnas = (
+            "patente",
+            "ingreso",
+            "salida",
+            "modalidad",
+            "importe"
+        )
+
+        self.tabla_historial = ttk.Treeview(
+            marco,
+            columns=columnas,
+            show="headings",
+            height=12
+        )
+
+        self.tabla_historial.heading("patente", text="Patente")
+        self.tabla_historial.heading("ingreso", text="Ingreso")
+        self.tabla_historial.heading("salida", text="Salida")
+        self.tabla_historial.heading("modalidad", text="Modalidad")
+        self.tabla_historial.heading("importe", text="Importe")
+
+        self.tabla_historial.column("patente", width=100)
+        self.tabla_historial.column("ingreso", width=160)
+        self.tabla_historial.column("salida", width=160)
+        self.tabla_historial.column("modalidad", width=120)
+        self.tabla_historial.column("importe", width=120)
+
+        self.tabla_historial.pack(
+            fill="both",
+            expand=True
+        )
+
+    def crear_pestana_historial_pagos(self):
+        marco = ttk.Frame(self.pestanas, padding=20)
+        self.pestanas.add(marco, text="Historial de pagos")
+
+        ttk.Label(
+            marco,
+            text="Historial de pagos",
+            font=("Arial", 16, "bold")
+        ).pack(pady=10)
+
+        filtros = ttk.Frame(marco)
+        filtros.pack(pady=10)
+
+        ttk.Label(
+            filtros,
+            text="Desde (DD-MM-AAAA):"
+        ).grid(row=0, column=0, padx=5, pady=5)
+
+        self.filtro_desde_pagos = ttk.Entry(
+            filtros,
+            width=15
+        )
+        self.filtro_desde_pagos.grid(
+            row=0, column=1, padx=5, pady=5
+        )
+
+        ttk.Label(
+            filtros,
+            text="Hasta (DD-MM-AAAA):"
+        ).grid(row=0, column=2, padx=5, pady=5)
+
+        self.filtro_hasta_pagos = ttk.Entry(
+            filtros,
+            width=15
+        )
+        self.filtro_hasta_pagos.grid(
+            row=0, column=3, padx=5, pady=5
+        )
+
+        ttk.Label(
+            filtros,
+            text="Modalidad:"
+        ).grid(row=1, column=0, padx=5, pady=5)
+
+        self.filtro_modalidad_pagos = ttk.Combobox(
+            filtros,
+            values=("Todas", "Por minuto", "Diaria", "Mensual"),
+            width=15,
+            state="readonly"
+        )
+        self.filtro_modalidad_pagos.grid(
+            row=1, column=1, padx=5, pady=5
+        )
+        self.filtro_modalidad_pagos.current(0)
+
+        botones = ttk.Frame(marco)
+        botones.pack(pady=10)
+
+        ttk.Button(
+            botones,
+            text="Buscar pagos",
+            command=self.buscar_historial_pagos
+        ).pack(side="left", padx=5)
+
+        ttk.Button(
+            botones,
+            text="Limpiar filtros",
+            command=self.limpiar_filtros_pagos
+        ).pack(side="left", padx=5)
+
+        columnas = (
+            "fecha",
+            "modalidad",
+            "importe"
+        )
+
+        self.tabla_historial_pagos = ttk.Treeview(
+            marco,
+            columns=columnas,
+            show="headings",
+            height=12
+        )
+
+        self.tabla_historial_pagos.heading(
+            "fecha", text="Fecha del pago"
+        )
+        self.tabla_historial_pagos.heading(
+            "modalidad", text="Modalidad"
+        )
+        self.tabla_historial_pagos.heading(
+            "importe", text="Importe"
+        )
+
+        self.tabla_historial_pagos.column("fecha", width=180)
+        self.tabla_historial_pagos.column("modalidad", width=150)
+        self.tabla_historial_pagos.column("importe", width=150)
+
+        self.tabla_historial_pagos.pack(
+            fill="both",
+            expand=True
+        )
+
+    def buscar_historial_estadias(self):
+        patente = self.filtro_patente_historial.get().strip().upper()
+        fecha_desde = self.filtro_desde_historial.get().strip()
+        fecha_hasta = self.filtro_hasta_historial.get().strip()
+        modalidad_texto = self.filtro_modalidad_historial.get()
+
+        try:
+            desde = None
+            hasta = None
+            modalidad = None
+
+            if fecha_desde:
+                desde = datetime.strptime(fecha_desde, "%d-%m-%Y")
+
+            if fecha_hasta:
+                hasta = datetime.strptime(
+                    fecha_hasta, "%d-%m-%Y"
+                ).replace(hour=23, minute=59, second=59)
+
+            if desde and hasta and desde > hasta:
+                raise ValueError(
+                    "La fecha inicial no puede ser posterior a la fecha final."
+                )
+
+            modalidades = {
+                "Por minuto": TipoModalidad.POR_MINUTO,
+                "Diaria": TipoModalidad.DIARIA,
+                "Mensual": TipoModalidad.MENSUAL
+            }
+
+            if modalidad_texto != "Todas":
+                modalidad = modalidades.get(modalidad_texto)
+
+            estadias = self.servicio.historial_estadias(
+                patente=patente or None,
+                desde=desde,
+                hasta=hasta,
+                modalidad=modalidad
+            )
+
+            for elemento in self.tabla_historial.get_children():
+                self.tabla_historial.delete(elemento)
+
+            nombres = {
+                "por_minuto": "Por minuto",
+                "diaria": "Diaria",
+                "mensual": "Mensual"
+            }
+
+            for estadia in estadias:
+                self.tabla_historial.insert(
+                    "",
+                    tk.END,
+                    values=(
+                        estadia.patente,
+                        estadia.ingreso.strftime("%d-%m-%Y %H:%M"),
+                        (
+                            estadia.salida.strftime("%d-%m-%Y %H:%M")
+                            if estadia.salida else "En curso"
+                        ),
+                        nombres.get(estadia.modalidad, estadia.modalidad),
+                        (
+                            f"${estadia.importe:,}"
+                            if estadia.importe is not None else "Pendiente"
+                        )
+                    )
+                )
+
+            if not estadias:
+                messagebox.showinfo(
+                    "Sin resultados",
+                    "No se encontraron estadÃ­as con los filtros seleccionados."
+                )
+
+        except ValueError as error:
+            messagebox.showwarning(
+                "Filtros incorrectos",
+                f"Revisa los datos ingresados.\n{error}"
+            )
+
+        except Exception as error:
+            messagebox.showerror(
+                "Error al buscar",
+                str(error)
+            )
+
+    def limpiar_filtros_historial(self):
+        self.filtro_patente_historial.delete(0, tk.END)
+        self.filtro_desde_historial.delete(0, tk.END)
+        self.filtro_hasta_historial.delete(0, tk.END)
+
+        self.filtro_modalidad_historial.current(0)
+
+        self.buscar_historial_estadias()
+
+    def buscar_historial_pagos(self):
+        fecha_desde = self.filtro_desde_pagos.get().strip()
+        fecha_hasta = self.filtro_hasta_pagos.get().strip()
+        modalidad_texto = self.filtro_modalidad_pagos.get()
+
+        try:
+            desde = None
+            hasta = None
+            modalidad = None
+
+            if fecha_desde:
+                desde = datetime.strptime(fecha_desde, "%d-%m-%Y")
+
+            if fecha_hasta:
+                hasta = datetime.strptime(
+                    fecha_hasta, "%d-%m-%Y"
+                ).replace(hour=23, minute=59, second=59)
+
+            if desde and hasta and desde > hasta:
+                raise ValueError(
+                    "La fecha inicial no puede ser posterior a la fecha final."
+                )
+
+            modalidades = {
+                "Por minuto": TipoModalidad.POR_MINUTO,
+                "Diaria": TipoModalidad.DIARIA,
+                "Mensual": TipoModalidad.MENSUAL
+            }
+
+            if modalidad_texto != "Todas":
+                modalidad = modalidades.get(modalidad_texto)
+
+            pagos = self.servicio.historial_pagos(
+                desde=desde,
+                hasta=hasta,
+                modalidad=modalidad
+            )
+
+            for elemento in self.tabla_historial_pagos.get_children():
+                self.tabla_historial_pagos.delete(elemento)
+
+            nombres = {
+                "por_minuto": "Por minuto",
+                "diaria": "Diaria",
+                "mensual": "Mensual"
+            }
+
+            for pago in pagos:
+                self.tabla_historial_pagos.insert(
+                    "",
+                    tk.END,
+                    values=(
+                        pago.registrado_en.strftime("%d-%m-%Y %H:%M"),
+                        nombres.get(pago.modalidad, pago.modalidad),
+                        f"${pago.importe:,}"
+                    )
+                )
+
+            if not pagos:
+                messagebox.showinfo(
+                    "Sin resultados",
+                    "No se encontraron pagos con los filtros seleccionados."
+                )
+
+        except ValueError as error:
+            messagebox.showwarning(
+                "Filtros incorrectos",
+                f"Revisa los datos ingresados.\n{error}"
+            )
+
+        except Exception as error:
+            messagebox.showerror(
+                "Error al buscar",
+                str(error)
+            )
+
+    def limpiar_filtros_pagos(self):
+        self.filtro_desde_pagos.delete(0, tk.END)
+        self.filtro_hasta_pagos.delete(0, tk.END)
+        self.filtro_modalidad_pagos.current(0)
+
+        self.buscar_historial_pagos()
 
     def crear_pestana_informes(self):
         marco = ttk.Frame(self.pestanas, padding=20)
@@ -362,7 +783,7 @@ class AplicacionEstacionamiento:
 
         ttk.Label(
             marco,
-            text="Informes de recaudación",
+            text="Informes de recaudaciÃ³n",
             font=("Arial", 16, "bold")
         ).pack(pady=10)
 
@@ -393,7 +814,7 @@ class AplicacionEstacionamiento:
 
         self.etiqueta_total = ttk.Label(
             marco,
-            text="Recaudación total: $0",
+            text="RecaudaciÃ³n total: $0",
             font=("Arial", 14, "bold")
         )
         self.etiqueta_total.pack(pady=10)
@@ -406,7 +827,7 @@ class AplicacionEstacionamiento:
 
         ttk.Label(
             marco,
-            text="Recaudación por modalidad",
+            text="RecaudaciÃ³n por modalidad",
             font=("Arial", 12, "bold")
         ).pack(pady=10)
 
@@ -418,7 +839,7 @@ class AplicacionEstacionamiento:
         )
 
         self.tabla_informes.heading("modalidad", text="Modalidad")
-        self.tabla_informes.heading("total", text="Recaudación")
+        self.tabla_informes.heading("total", text="RecaudaciÃ³n")
 
         self.tabla_informes.column("modalidad", width=200)
         self.tabla_informes.column("total", width=150)
@@ -443,7 +864,7 @@ class AplicacionEstacionamiento:
             informe = generar_informe(pagos, desde, hasta)
 
             self.etiqueta_total.config(
-                text=f"Recaudación total: ${informe['total']:,}"
+                text=f"RecaudaciÃ³n total: ${informe['total']:,}"
             )
 
             self.etiqueta_cantidad.config(
@@ -472,7 +893,7 @@ class AplicacionEstacionamiento:
             if informe["cantidad_pagos"] == 0:
                 messagebox.showinfo(
                     "Sin resultados",
-                    "No se encontraron pagos en el período seleccionado."
+                    "No se encontraron pagos en el perÃ­odo seleccionado."
                 )
 
         except ValueError as error:
@@ -522,7 +943,7 @@ class AplicacionEstacionamiento:
         if not patente or not modalidad_texto:
             messagebox.showwarning(
                 "Datos incompletos",
-                "Selecciona un vehículo y una modalidad."
+                "Selecciona un vehÃ­culo y una modalidad."
             )
             return
 
@@ -536,7 +957,7 @@ class AplicacionEstacionamiento:
 
             messagebox.showinfo(
                 "Ingreso registrado",
-                f"El vehículo {patente} ingresó correctamente."
+                f"El vehÃ­culo {patente} ingresÃ³ correctamente."
             )
 
             self.actualizar_tabla_presentes()
@@ -549,8 +970,8 @@ class AplicacionEstacionamiento:
 
         if not patente:
             messagebox.showwarning(
-                "Vehículo no seleccionado",
-                "Selecciona un vehículo."
+                "VehÃ­culo no seleccionado",
+                "Selecciona un vehÃ­culo."
             )
             return
 
@@ -559,7 +980,7 @@ class AplicacionEstacionamiento:
 
             messagebox.showinfo(
                 "Salida registrada",
-                f"Vehículo: {patente}\n"
+                f"VehÃ­culo: {patente}\n"
                 f"Total a pagar: ${estadia.importe:,}"
             )
 
@@ -568,6 +989,39 @@ class AplicacionEstacionamiento:
         except Exception as error:
             messagebox.showerror("Error de salida", str(error))
 
+    def buscar_vehiculo(self):
+        patente = self.entrada_busqueda.get().strip().upper()
+
+        if not patente:
+            messagebox.showwarning(
+                "BÃºsqueda vacÃ­a",
+                "Ingresa una patente para buscar."
+            )
+            return
+
+        for elemento in self.tabla_vehiculos.get_children():
+            self.tabla_vehiculos.delete(elemento)
+
+        vehiculos = self.servicio.listar_vehiculos(patente)
+
+        if not vehiculos:
+            messagebox.showinfo(
+                "Sin resultados",
+                f"No se encontrÃ³ ningÃºn vehÃ­culo con la patente {patente}."
+            )
+            return
+
+        for vehiculo in vehiculos:
+            self.tabla_vehiculos.insert(
+                "",
+                tk.END,
+                values=(
+                    vehiculo.patente,
+                    vehiculo.responsable,
+                    vehiculo.contacto
+                )
+            )
+
     def actualizar_tabla_vehiculos(self):
         # Limpiar los registros anteriores de la tabla
         elementos = self.tabla_vehiculos.get_children()
@@ -575,10 +1029,10 @@ class AplicacionEstacionamiento:
         for elemento in elementos:
             self.tabla_vehiculos.delete(elemento)
 
-        # Obtener los vehículos desde el servicio
+        # Obtener los vehÃ­culos desde el servicio
         vehiculos = self.servicio.listar_vehiculos()
 
-        # Mostrar cada vehículo en la tabla
+        # Mostrar cada vehÃ­culo en la tabla
         for vehiculo in vehiculos:
             self.tabla_vehiculos.insert(
                 "",
