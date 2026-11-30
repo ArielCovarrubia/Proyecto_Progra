@@ -99,7 +99,7 @@ Se utilizaron:
 - `reduce()`: para calcular la recaudación total.
 - `lambda`: para definir funciones pequeñas utilizadas en el procesamiento.
 
-También se implementaron funciones puras, como `filtrar_pagos_por_periodo()`, `obtener_importes()` y `calcular_total()`, que procesan la información y devuelven resultados sin modificar los datos de entrada.
+También se implementaron funciones puras: `filtrar_pagos_por_periodo()`, `obtener_importes()` y `calcular_total()`. Estas funciones no modifican los datos de entrada ni producen efectos secundarios; para los mismos argumentos siempre retornan el mismo resultado. Esto las hace predecibles, fáciles de probar y reutilizables sin riesgo de alterar el estado del sistema.
 
 El sistema permite generar informes con la cantidad de pagos, el total recaudado y la recaudación por modalidad.
 

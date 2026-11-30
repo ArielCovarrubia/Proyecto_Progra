@@ -213,18 +213,20 @@ Las dependencias del proyecto se encuentran en `requirements.txt`:
 
 Tkinter forma parte de la instalación habitual de Python para Windows.
 
-# Equipo de desarrollo
+## Repositorio GitHub
 
-# Integrante: Ariel Covarrubia.
+[https://github.com/ArielCovarrubia/Proyecto_Progra](https://github.com/ArielCovarrubia/Proyecto_Progra)
 
-* Usuario de GitHub: acovarrubia.
+## Equipo de desarrollo
 
-* Responsabilidades: Clases, reglas de negocio, modalidades de cobro, servicios y persistencia con SQLAlchemy/SQLite.
+### Ariel Covarrubia
 
-# Integrante: Lisette Delgado.
+- GitHub: [@ArielCovarrubia](https://github.com/ArielCovarrubia)
+- Responsabilidades: clases del dominio, reglas de negocio, modalidades de cobro, servicios y persistencia con SQLAlchemy/SQLite.
 
-* Usuario de GitHub: aloliss-17	
+### Lisette Delgado
 
-* Responsabilidades: Interfaz Tkinter, búsquedas, filtros, informes, programación funcional, README, UML y documentación de pruebas.
+- GitHub: [@aloliss-17](https://github.com/aloliss-17)
+- Responsabilidades: interfaz gráfica con Tkinter, búsquedas, filtros, informes, programación funcional, README, UML y documentación de pruebas.
 
 
