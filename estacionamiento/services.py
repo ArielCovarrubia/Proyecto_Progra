@@ -205,6 +205,20 @@ class ServicioEstacionamiento:
                 f"No se pudo guardar la suscripción de {nueva.patente}."
             ) from error
 
+    def listar_suscripciones(
+        self,
+        patente: str | None = None
+    ) -> list[SuscripcionDB]:
+        with self.__database.sesion() as session:
+            consulta = select(SuscripcionDB)
+
+            if patente:
+                consulta = consulta.where(
+                    SuscripcionDB.patente == patente.strip().upper()
+                )
+
+            return list(session.scalars(consulta).all())
+
     def vehiculos_presentes(self) -> list[EstadiaDB]:
         with self.__database.sesion() as session:
             return list(
