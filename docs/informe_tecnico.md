@@ -132,6 +132,8 @@ El archivo fuente del diagrama se encuentra en `diagrama_clases.md`.
 
 ## 9. Pruebas realizadas
 
+### 9.1 Pruebas automatizadas
+
 Se ejecutaron pruebas automatizadas utilizando `pytest` para verificar el funcionamiento de las reglas de negocio, el procesamiento funcional y los servicios del sistema.
 
 El resultado obtenido fue:
@@ -145,22 +147,35 @@ El resultado obtenido fue:
 | `test_services.py` | 8 aprobadas |
 | **Total** | **21 aprobadas** |
 
-Las pruebas verificaron, entre otros aspectos:
-
-- Cálculo de tarifas por minuto y por día.
-- Validación de suscripciones.
-- Filtrado y cálculo de pagos.
-- Registro de ingresos y salidas.
-- Persistencia de información.
-- Prevención de estadías activas duplicadas.
-- Reversión de operaciones cuando ocurre un error.
-
 La evidencia de ejecución se encuentra en `evidencia_pruebas.png`.
 
-## 10. Conclusión
+### 9.2 Casos mínimos de verificación
 
-El desarrollo de este proyecto permitió aplicar conceptos de programación orientada a objetos, programación funcional y persistencia de datos mediante SQLAlchemy.
+La siguiente tabla detalla los nueve casos de verificación del enunciado, el resultado esperado, el resultado obtenido durante las pruebas y la forma en que el sistema los cubre.
 
-La separación de responsabilidades facilitó la organización del código y permitió desarrollar una aplicación con interfaz gráfica para administrar las operaciones de un estacionamiento.
+| N° | Caso | Resultado esperado | Resultado obtenido | Verificado en |
+|---|---|---|---|---|
+| 1 | Un vehículo ingresa y sale correctamente | Se registra el ingreso, se calcula el importe al salir y se guarda el pago | El sistema registra ambos eventos, calcula el cobro y lo persiste en la base de datos | `test_entry_exit_records_payment_and_survives_reopening` |
+| 2 | Estadía de 1 minuto y 10 segundos se cobra como 2 minutos | Importe = 2 × $200 = $400 | El sistema calcula `ceil(70 / 60) = 2` minutos y retorna $400 | `test_minute_rate_rounds_up_partial_minutes_and_charges_minimum` |
+| 3 | Estadía de exactamente 24 horas se cobra como 1 día; una de 24 horas y 1 minuto se cobra como 2 días | $5.000 y $10.000 respectivamente | El sistema calcula `ceil(segundos / 86400)` y retorna los valores correctos en ambos casos | `test_daily_rate_rounds_up_partial_days` |
+| 4 | Una suscripción vigente cubre la estadía sin generar un segundo pago | El ingreso se registra con modalidad mensual y la salida no genera un pago adicional | Al ingresar con suscripción activa, el sistema asigna la modalidad mensual automáticamente y el cobro de la estadía es $0 | `test_subscription_covers_stay_without_second_payment` |
+| 5 | Una suscripción vencida no cubre la siguiente estadía | El vehículo debe pagar por minuto o por día en su próximo ingreso | El sistema verifica la vigencia al momento del ingreso; si la suscripción está vencida, aplica la modalidad seleccionada por el operador | `test_expired_subscription_does_not_cover_next_stay` |
+| 6 | No es posible registrar dos ingresos simultáneos para un vehículo | El sistema rechaza el segundo ingreso con un mensaje de error | Se lanza `ValueError` con el mensaje "ya tiene una estadía activa"; la base de datos tiene un índice único condicional que refuerza esta restricción | `test_rejects_duplicate_active_stays_and_overlapping_subscriptions` |
+| 7 | Los datos se conservan al reiniciar el programa | Vehículos, estadías y pagos persisten entre sesiones | La prueba crea datos, cierra y vuelve a abrir la base de datos y comprueba que los registros siguen disponibles | `test_entry_exit_records_payment_and_survives_reopening` |
+| 8 | La recaudación considera el pago mensual una sola vez | El informe muestra el pago de la suscripción sin duplicarlo con el cobro de la estadía cubierta | Las estadías con suscripción no generan un registro en la tabla de pagos; el único pago mensual es el de la contratación | `test_subscription_covers_stay_without_second_payment` |
+| 9 | Los datos incorrectos producen mensajes comprensibles y no interrumpen la aplicación | El sistema muestra un aviso y continúa funcionando con normalidad | Todos los botones de la interfaz capturan las excepciones con `try/except` y las muestran con `messagebox.showerror`; la aplicación no se cierra | Verificado manualmente en la interfaz gráfica |
 
-Las pruebas automatizadas permitieron comprobar el funcionamiento de las principales reglas de negocio, obteniendo un resultado de 21 pruebas aprobadas de 21 ejecutadas.
+## 10. Limitaciones conocidas
+
+- Las tarifas son fijas y se configuran únicamente en el código. No existe una pantalla de administración para modificarlas desde la interfaz sin editar `domain.py`.
+- La interfaz no permite editar ni eliminar vehículos ya registrados. Para hacerlo sería necesario operar directamente sobre la base de datos.
+- El sistema gestiona un único estacionamiento. No contempla múltiples sucursales ni autenticación de usuarios, ya que el enunciado no lo requiere.
+- Las fechas de ingreso y salida corresponden al momento real en que se realiza la operación. No existe un formulario para ingresar fechas pasadas desde la interfaz gráfica.
+
+## 11. Conclusión
+
+El desarrollo de este proyecto permitió aplicar de forma integrada los conceptos de programación orientada a objetos, programación funcional y persistencia de datos mediante SQLAlchemy.
+
+La separación del código en módulos con responsabilidades definidas facilitó el mantenimiento y las pruebas de cada componente por separado. La jerarquía de modalidades de cobro basada en una clase abstracta demostró ser una decisión de diseño adecuada, ya que permitió agregar o modificar modalidades sin afectar el resto del sistema.
+
+Las 21 pruebas automatizadas aprobadas y la verificación manual de los nueve casos mínimos del enunciado confirman que el sistema cumple con los requisitos funcionales y técnicos establecidos.
